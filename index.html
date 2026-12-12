@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>كريسماس مرام</title>
+<meta name="claude:search" content="لعبة كريسماس سهلة على طريقة ماريو: سانتا بيجري لوحده في مشهد ثلجي ومرام بتضغط للقفز لجمع هدايا عليها حروف اسمها بالترتيب مع قفزات فوق رجال الثلج، لتظهر رسالة ودعوة في النهاية.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#0f2240;--fg:#fff;--gold:#ffd166;--red:#e63946;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a182e}}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(circle at 50% 0,#1d3f70,var(--bg));color:var(--fg);font-family:"Segoe UI",Tahoma,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.row{display:flex;gap:8px;justify-content:center;margin:3px 0}
+.s{min-width:38px;height:38px;padding:0 8px;border:2px dashed rgba(255,255,255,.35);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;color:transparent;transition:.25s}
+.s.on{border:2px solid var(--gold);background:rgba(255,209,102,.18);color:var(--gold);animation:pop .4s}
+.s.next{border-color:var(--gold);animation:pulse 1.2s infinite}
+@keyframes pop{50%{transform:scale(1.3)}}
+@keyframes pulse{50%{box-shadow:0 0 14px var(--gold)}}
+#hint{font-size:15px;opacity:.9;margin:8px 0}
+canvas{width:min(94vw,440px);height:auto;aspect-ratio:420/480;border-radius:20px;box-shadow:0 10px 40px rgba(0,0,0,.45);border:2px solid rgba(255,255,255,.25)}
+#ov{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(8,18,35,.93);text-align:center;padding:24px;gap:14px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);overflow-y:auto}
+#ov h1{margin:0;font-size:30px;color:var(--gold);animation:fl 3s ease-in-out infinite}
+@keyframes fl{50%{transform:translateY(-6px)}}
+#ov p{margin:0;max-width:320px;line-height:1.9;font-size:17px}
+.big{font-size:48px;color:var(--gold);font-weight:800;animation:f 1s both}
+.sent{font-size:26px;animation:f 1s 1.2s both}
+.dua{font-size:19px;line-height:2;max-width:330px;color:#e8f3ff;animation:f 1s 2.6s both}
+.dua b{color:var(--gold)}
+.from{font-size:22px;color:#ff8fa3;animation:f 1s 5s both}
+.cf{position:absolute;top:-30px;font-size:22px;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(360deg)}}
+@keyframes f{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+button{background:var(--red);color:#fff;border:0;border-radius:28px;padding:13px 38px;font-size:18px;font-family:inherit;box-shadow:0 4px 14px rgba(230,57,70,.5)}
+</style>
+</head>
+<body>
+<div class="row" id="r1"></div>
+<div class="row" id="r2"></div>
+<div id="hint">اضغطي للقفز فوق رجال الثلج ⛄ والتقطي الهدية الدهبي ✨</div>
+<canvas id="c" width="420" height="480"></canvas>
+<div id="ov"><h1>🎅 كريسماس 🎄</h1><p>سانتا بيجري لوحده…<br>اضغطي في أي مكان عشان يقفز فوق رجال الثلج ⛄ ويلقط حروف اسمك بالترتيب.<br>وبعد آخر حرف… مفاجأة 💗</p><button id="go">يلا نجري</button></div>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d'),W=420,H=480,GY=410,SX=110;
+const ov=document.getElementById('ov'),r1=document.getElementById('r1'),r2=document.getElementById('r2');
+const seq=['م','ر','ا','م'],hts=[0,1,1,0];
+const cols=['#e63946','#06d6a0','#a06cd5','#4cc9f0'];
+let py,vy,idx,t,run,loopOn,gifts,coins,parts,wait,off,obs=[],stun=0,obT=60;
+const flakes=Array.from({length:50},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.random()*2,s:.4+Math.random()*.8}));
+const stars=Array.from({length:30},()=>({x:Math.random()*W,y:Math.random()*200,r:Math.random()*1.5+.5}));
+const slots=seq.map((s,i)=>{const e=document.createElement('div');e.className='s';e.textContent=s;(i<4?r1:r2).appendChild(e);return e});
+function show(){slots.forEach((e,i)=>{e.classList.toggle('on',i<idx);e.classList.toggle('next',i===idx)})}
+function start(){py=GY;vy=0;idx=0;t=0;run=true;gifts=[];coins=[];parts=[];wait=40;off=0;obs=[];stun=0;obT=60;ov.style.display='none';show();if(!loopOn){loopOn=true;loop()}}
+function finish(){run=false;setTimeout(()=>{ov.style.display='flex';ov.innerHTML='<div class="big">مرام</div><div class="sent">أتمنى العمر كله معايا 💗</div><div class="dua">ربنا يوفقك ويكتب لك <b>النجاح</b> في كل خطوة 🌟<br>ويرزقك الفرحة وراحة البال والصحة 🤍<br>ويفرّح قلبك دايماً ويحقق لك كل اللي بتتمنيه،<br>وتتخرجي بأعلى التقديرات 🎓✨<br>وكل سنة وانتِ طيبة 🎄</div><div class="from">من مجهول 🎁</div><button id="go" style="margin-top:14px;animation:f 1s 6s both">العبي تاني</button>';document.getElementById('go').onclick=start;for(let i=0;i<30;i++){const c=document.createElement('span');c.className='cf';c.textContent=['❄️','🎁','⭐','💗'][i%4];c.style.left=Math.random()*100+'%';c.style.animationDuration=(4+Math.random()*4)+'s';c.style.animationDelay=Math.random()*3+'s';ov.appendChild(c)}},900)}
+document.getElementById('go').onclick=start;
+function jump(){if(run&&py>=GY){vy=-11.5}}
+cv.addEventListener('pointerdown',jump);
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='ArrowUp'){e.preventDefault();jump()}});
+function rr(a,b,w,h,r,c){x.fillStyle=c;x.beginPath();x.roundRect(a,b,w,h,r);x.fill()}
+function hills(c,base,amp,len,sp){x.fillStyle=c;x.beginPath();x.moveTo(0,H);for(let i=0;i<=W;i+=10)x.lineTo(i,base-amp*Math.sin((i+off*sp)/len));x.lineTo(W,H);x.fill()}
+function tree(a,b,s){x.fillStyle='#5b3a1e';x.fillRect(a-3*s,b-8*s,6*s,8*s);x.fillStyle='#14623f';for(let i=0;i<3;i++){x.beginPath();x.moveTo(a-(22-i*5)*s,b-(8+i*16)*s);x.lineTo(a+(22-i*5)*s,b-(8+i*16)*s);x.lineTo(a,b-(30+i*16)*s);x.fill()}x.fillStyle='#fff';x.beginPath();x.moveTo(a-6*s,b-(60)*s);x.lineTo(a+6*s,b-60*s);x.lineTo(a,b-72*s);x.fill()}
+function santa(px,fy,t,air){
+const b=fy-50,l=air?0:Math.sin(t*.3)*10;
+x.fillStyle='#222';x.fillRect(px-14+l,fy-14,12,14);x.fillRect(px+2-l,fy-14,12,14);
+rr(px-16,b-30,32,40,12,'#e63946');
+x.fillStyle='#222';x.fillRect(px-16,b-1,32,6);x.fillStyle='#ffd166';x.fillRect(px-4,b-2,8,8);
+x.fillStyle='#fff';x.fillRect(px-17,b+8,34,5);
+x.fillStyle='#8b5a2b';x.beginPath();x.arc(px-22,b-4,13,0,7);x.fill();
+x.fillStyle='#fbd3b0';x.beginPath();x.arc(px+4,b-38,13,0,7);x.fill();
+x.fillStyle='#fff';x.beginPath();x.arc(px+4,b-30,12,0,3.14);x.fill();
+x.fillStyle='#e63946';x.beginPath();x.moveTo(px-10,b-45);x.lineTo(px+18,b-45);x.lineTo(px-8,b-70);x.fill();
+x.fillStyle='#fff';x.fillRect(px-11,b-47,32,6);x.beginPath();x.arc(px-8,b-70,5,0,7);x.fill();
+x.fillStyle='#222';x.beginPath();x.arc(px+9,b-40,1.8,0,7);x.fill()}
+function loop(){
+t++;const sp=run?(stun>0?1.3:2.5):0;off+=sp;
+if(run){vy+=.55;py+=vy;if(py>GY){py=GY;vy=0}
+if(stun>0)stun--;obT--;if(obT<=0&&gifts.every(g=>g.x<W-110)&&obs.every(o=>o.x<W-200)){obs.push({x:W+30});obT=100+Math.random()*90}
+obs.forEach(o=>o.x-=sp);
+obs=obs.filter(o=>{if(stun<=0&&Math.abs(o.x-SX)<26&&py>GY-30){stun=55;navigator.vibrate&&navigator.vibrate(60);for(let k=0;k<14;k++)parts.push({x:o.x,y:GY-20,vx:(Math.random()-.5)*6,vy:-Math.random()*4,l:25,c:'#fff'});return false}return o.x>-40});
+if(!gifts.length&&idx<4&&obs.every(o=>o.x<W-100)){if(--wait<=0){const s=seq[idx];x.font='bold 22px Tahoma';const w=Math.max(54,x.measureText(s).width+24);const y=GY-(hts[idx]?125:40);gifts.push({x:W+40,y,s,w,c:cols[idx%4]});if(hts[idx])for(let i=1;i<=5;i++)coins.push({x:W+40-i*38,y:y+Math.sin(i*.55)*0+(i<3?(3-i)*16:0)+18})}}
+gifts.forEach(g=>g.x-=sp);coins.forEach(c=>c.x-=sp);
+const g=gifts[0];
+if(g){if(Math.abs(g.x-SX)<g.w/2+22&&Math.abs(g.y-(py-45))<66){gifts=[];idx++;wait=45;show();navigator.vibrate&&navigator.vibrate(30);for(let k=0;k<16;k++)parts.push({x:g.x,y:g.y,vx:(Math.random()-.5)*6,vy:-Math.random()*5,l:30});if(idx>=4)finish()}
+else if(g.x<-60){gifts=[];wait=25}}
+coins=coins.filter(c=>{if(Math.abs(c.x-SX)<28&&Math.abs(c.y-(py-45))<50){for(let k=0;k<5;k++)parts.push({x:c.x,y:c.y,vx:(Math.random()-.5)*4,vy:-Math.random()*3,l:18});return false}return c.x>-20})}
+x.clearRect(0,0,W,H);
+const g1=x.createLinearGradient(0,0,0,GY);g1.addColorStop(0,'#0e2147');g1.addColorStop(1,'#3a6ea5');x.fillStyle=g1;x.fillRect(0,0,W,H);
+x.fillStyle='#fff';stars.forEach(s=>{x.globalAlpha=.5+.5*Math.sin(t*.05+s.x);x.beginPath();x.arc(s.x,s.y,s.r,0,7);x.fill()});x.globalAlpha=1;
+x.fillStyle='#fff6d6';x.beginPath();x.arc(340,70,28,0,7);x.fill();x.fillStyle='#0e2147';x.beginPath();x.arc(350,64,24,0,7);x.fill();
+hills('#9dc3e6',GY-60,30,70,.25);hills('#cfe6f7',GY-25,22,50,.5);
+for(let i=0;i<4;i++)tree(((i*170-off*.7)%680+680)%680-60,GY-12,.8);
+x.fillStyle='#fff';flakes.forEach(f=>{f.y+=f.s;if(f.y>H){f.y=-5;f.x=Math.random()*W}x.globalAlpha=.8;x.beginPath();x.arc(f.x,f.y,f.r,0,7);x.fill()});x.globalAlpha=1;
+x.fillStyle='#f4f9ff';x.fillRect(0,GY,W,H-GY);x.fillStyle='#dcebf7';for(let i=0;i<14;i++){const a=((i*60-off)%840+840)%840-20;x.fillRect(a,GY+16,28,5)}
+x.fillStyle='#fff';x.fillRect(0,GY,W,5);
+coins.forEach(c=>{x.fillStyle='#ffd166';x.beginPath();x.arc(c.x,c.y,7,0,7);x.fill();x.fillStyle='#fff3b0';x.beginPath();x.arc(c.x-2,c.y-2,2.5,0,7);x.fill()});
+obs.forEach(o=>{x.fillStyle='rgba(0,0,0,.12)';x.beginPath();x.ellipse(o.x,GY+3,16,4,0,0,7);x.fill();x.fillStyle='#fff';x.strokeStyle='#bcd4ea';x.lineWidth=2;x.beginPath();x.arc(o.x,GY-12,13,0,7);x.fill();x.stroke();x.beginPath();x.arc(o.x,GY-32,9,0,7);x.fill();x.stroke();x.fillStyle='#222';x.fillRect(o.x-8,GY-44,16,4);x.fillRect(o.x-5,GY-52,10,9);x.beginPath();x.arc(o.x-3,GY-33,1.5,0,7);x.arc(o.x+3,GY-33,1.5,0,7);x.fill();x.fillStyle='#ff8c42';x.fillRect(o.x-1,GY-30,7,2)});
+x.textAlign='center';x.textBaseline='middle';
+gifts.forEach(g=>{x.shadowColor='#ffd166';x.shadowBlur=24;rr(g.x-g.w/2-3,g.y-29,g.w+6,58,14,'#ffd166');x.shadowBlur=0;rr(g.x-g.w/2,g.y-26,g.w,52,12,g.c);rr(g.x-g.w/2+5,g.y-20,g.w-10,40,9,'#fffef8');x.fillStyle='#c1121f';x.fillRect(g.x-3,g.y-26,6,6);x.fillStyle='#1b1b2f';x.font='bold 22px Tahoma';x.fillText(g.s,g.x,g.y+1)});
+parts.forEach(q=>{q.x+=q.vx;q.y+=q.vy;q.vy+=.2;q.l--;x.globalAlpha=Math.max(q.l/30,0);x.fillStyle=q.c||'#ffd166';x.fillRect(q.x,q.y,4,4)});parts=parts.filter(q=>q.l>0);x.globalAlpha=1;
+x.fillStyle='rgba(0,0,0,.15)';x.beginPath();x.ellipse(SX,GY+4,22-(GY-py)/10,5,0,0,7);x.fill();
+if(!(stun>0&&Math.floor(t/4)%2))santa(SX,py,t,py<GY);
+requestAnimationFrame(loop)}
+show();
+</script>
+</body>
+</html>
